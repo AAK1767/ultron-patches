@@ -1,11 +1,65 @@
 {
   "NOTE": "Generated from the compiled patch bundle. Regenerate with ./gradlew :patches:generatePatchesList and commit with patches-bundle.json.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "Block online ads",
       "description": "Stops normal interstitial and banner ad display. Rewarded ads are separate. For network-level blocking also enable Force offline.",
       "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable review prompts",
+      "description": "Suppresses the game's rating popups and Google Play's in-app review prompt.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Disables Firebase Analytics, automatic Crashlytics reporting, Unity analytics and the game's Logstash event uploads without forcing offline mode.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -179,6 +233,33 @@
       "options": []
     },
     {
+      "name": "Keep screen awake",
+      "description": "Prevents the screen from timing out while the game activity is visible.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Builds with the UnityPlayerActivity lifecycle method"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove offline house ads",
       "description": "Skips the game's own cross-promotion on startup and between non-rewarded games/levels.",
       "default": true,
@@ -294,8 +375,62 @@
       "options": []
     },
     {
+      "name": "Skip ad SDK initialization",
+      "description": "Skips the game's ad SDK startup and disables advertising providers that start automatically. SDK-backed ads, including rewarded ads, may be unavailable.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip rewarded ads and grant local rewards",
       "description": "Optionally skip rewarded ads and invoke the game's local success callback so the game awards the normal local reward. No ad server event or billing receipt is fabricated.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip to main menu",
+      "description": "Skips Unity's startup splash, the loading bar's final animation and startup cross-promotion while preserving game initialization.",
       "default": false,
       "category": null,
       "compatiblePackages": [
