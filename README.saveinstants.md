@@ -1,9 +1,8 @@
 # Save Instants
 
-A standalone [Morphe](https://github.com/MorpheApp) patch for Instagram. It keeps the Instants you
-receive on your phone while you view them, and adds a **Save Instants** page to Instagram's own
-Settings and activity screen where you can browse them, download them and choose whose Instants to
-keep.
+Three [Morphe](https://github.com/MorpheApp) patches for Instagram. Select any combination in
+Morphe. The **Save Instants** page in Instagram's **Settings and activity** shows the controls
+for the patches you apply.
 
 It started as a patch inside a personal fork of [HushGram](https://github.com/SysAdminDoc/HushGram)
 and was split out so it can be installed on its own, next to upstream HushGram or without it, with no
@@ -11,7 +10,7 @@ fork to keep in sync.
 
 ## What it does
 
-* Adds a **Save Instants** row at the top of *Settings and activity*. It opens a small menu:
+* **Save Instants** keeps received Instants in a vault. Its settings and vault controls include
   * **Save Instants** turns capture on or off. Capture starts off.
   * **Keep Instants offline** automatically saves private media copies when capture is on. You can
     also keep individual Instants offline from the vault.
@@ -20,17 +19,17 @@ fork to keep in sync.
     cleanup and storage trimming preserve favorites.
   * **Capture Instants from** limits capture to the usernames you enter. An empty list includes everyone.
   * **Export vault backup** and **Restore vault backup** move saved Instants between installations.
-  * **Licenses** shows the open-source notices.
-* The **download arrow in the Instants viewer toolbar** saves the Instant on screen in one tap.
+* **Instants Download Button** adds a download arrow to the Instants viewer toolbar to save the
+  Instant on screen in one tap.
   You can turn it off in Save Instants.
-* **Gallery button on Instants camera** adds a picker for photos and videos up to 6.5 seconds.
-  Turn it on in Save Instants, pick your media from the camera toolbar, then tap the shutter for a
-  photo or hold it for a video. Long-press the gallery button to clear the selection.
+* **Instants Camera Gallery Button** adds a picker for photos and videos up to 6.5 seconds.
+  Turn it on in Save Instants and pick your media from the camera toolbar. When the thumbnail
+  appears, tap the shutter for a photo or hold it for a video. Long-press the thumbnail to clear
+  the selection.
   The feature is adapted from [Meta Patches](https://github.com/hemk651/meta-patches).
-* On builds where a toolbar hook changes, the affected switch shows as unavailable and the patch log
-  identifies the missing hook.
 * While capture is on, an Instant you view is recorded. Nothing is captured from Instants you don't open.
 * **Download** saves to `Pictures/Instants` or `Movies/Instants` in your gallery.
+* **Licenses** shows the open-source notices.
 
 ## Keep your vault through a reinstall
 
@@ -47,35 +46,33 @@ still show their saved metadata.
 
 **On your Android phone, open this link and tap *Open in Morphe*:**
 
-### [Add Save Instants to Morphe](https://morphe.software/add-source?github=AAK1767/SaveInstants)
+### [Add Ultron's Patches to Morphe](https://morphe.software/add-source?github=AAK1767/ultron-patches)
 
 That adds this repository as a patch source, so Morphe Manager can also offer you each new version.
 
 If the link doesn't open Manager, add the source by hand, either way:
 
-* In Morphe Manager, **Settings > Sources**, add `AAK1767/SaveInstants`; or
-* use the source URL `https://raw.githubusercontent.com/AAK1767/SaveInstants/main/patches-bundle.json`.
+* In Morphe Manager, **Settings > Sources**, add `AAK1767/ultron-patches`; or
+* use the source URL `https://raw.githubusercontent.com/AAK1767/ultron-patches/main/patches-bundle.json`.
 
 Then:
 
-1. Pick your Instagram APK (the supported version is below).
-2. Select the **Save Instants** patch and tap **Patch**.
-3. Install the result, then open Instagram's **Settings and activity**: the **Save Instants** row is at the top.
+1. Pick a supported Instagram APK.
+2. Select the Instants patches you want and tap **Patch**. All three are selected by default.
+3. Install the result and open **Save Instants** at the top of Instagram's **Settings and activity**.
 
 Notes:
 
-* **Morphe Manager 2.6.0.** This bundle is built on Morphe patcher 2.4.0, which is what the stable Manager 2.6.0
-  bundles. A Manager that bundles an older patcher will refuse it.
+* Use Morphe Manager 2.13.0 or a newer version compatible with Patcher 2.9.2.
 * **Install over stock Instagram:** Android won't put a patched app over the original, so uninstall the stock
   one first. Keep Manager's signing key after your first patch (back it up), because every update has to be signed
   with the same key to install over the last.
 * **Shows as "unnamed" or "couldn't find the patch metadata"?** The repository needs `patches-list.json` and a
-  GitHub release carrying `patches-<version>.mpp`; see *Releasing* in [docs/UPDATING.md](docs/UPDATING.md).
+  GitHub release carrying `patches-<version>.mpp`.
   Meanwhile you can build the bundle yourself (below) and load it in Manager as a local bundle.
 
 The newest supported Instagram build is **460.0.0.45.74** (arm64-v8a, build **386614099**), the same build targeted by [HushGram v0.0.27](https://github.com/SysAdminDoc/HushGram/releases/tag/v0.0.27).
-See [patches-list.json](patches-list.json) for all listed builds and [docs/UPDATING.md](docs/UPDATING.md)
-for how to check another build.
+See [patches-list.json](patches-list.json) for all listed builds.
 
 ## Building
 
@@ -96,17 +93,16 @@ with an empty cache, use a real token (`GITHUB_ACTOR` / `GITHUB_TOKEN`).
 
 ```
 patches/        the Kotlin patch (what is changed in Instagram)
-  .../saveinstants/   the patch: media bridges, Instant hook, settings row, extension hookup
+  .../saveinstants/   capture, viewer download, camera gallery, and shared hooks
   .../misc/extension/ HushGram's bytecode-search helpers (kept identical to upstream)
   .../util/           HushGram's register-safety utilities (kept identical to upstream)
 extensions/instagram/   the Java that runs inside Instagram (vault, pages, saving)
 scripts/        build.ps1, patch-apk.ps1, check-wiring.py, dex.ps1 (search Instagram's code, no jadx needed)
-docs/UPDATING.md        keeping it working on new Instagram versions
 ```
 
 ## Differences from the HushGram fork it came from
 
-* One patch, one menu; no other HushGram setting is needed or present.
+* The three patches share one settings menu and can be installed independently of HushGram.
 * English only (HushGram's translation table was not carried over).
 * Downloads use a deliberately small saver: one file per Instant into the gallery, named
   `instant_<user>_<time>_<id>`. HushGram's quality choice, folder templates and DASH joining are not part of it.

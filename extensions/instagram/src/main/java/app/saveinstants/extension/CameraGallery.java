@@ -18,6 +18,7 @@ public final class CameraGallery {
     private static WeakReference<Object> camera = new WeakReference<>(null);
     private static GalleryPicker.Selection pending;
     private static int pickToken;
+    private static boolean picking;
 
     private CameraGallery() {}
 
@@ -34,28 +35,35 @@ public final class CameraGallery {
     static synchronized void open(InstantsControls.Control owner, Object model) {
         Activity activity = SettingsEntry.activityOf(owner.getContext());
         if (activity == null || activity.isFinishing() || activity.isDestroyed() || model == null || !enabled()) return;
-        if (control.get() != owner || camera.get() != model) {
-            clearSelection();
-            control = new WeakReference<>(owner);
-            camera = new WeakReference<>(model);
-        }
-        GalleryPicker.open(activity);
+        attach(owner, model);
+        if (!picking) GalleryPicker.open(activity);
     }
 
-    static synchronized void leave(InstantsControls.Control owner) {
-        if (control.get() != owner) return;
-        clearSelection();
-        control.clear();
-        camera.clear();
+    static synchronized void attach(InstantsControls.Control owner, Object model) {
+        if (model == null || !enabled()) {
+            detach(owner);
+            owner.showSelection(null, false);
+            return;
+        }
+        if (camera.get() != model) {
+            clearSelection();
+            camera = new WeakReference<>(model);
+        }
+        if (control.get() != owner) control = new WeakReference<>(owner);
+        refresh();
+    }
+
+    static synchronized void detach(InstantsControls.Control owner) {
+        if (control.get() == owner) control.clear();
     }
 
     public static synchronized void onCameraClosed(Object model) {
-        if (camera.get() != model) return;
+        if (model == null || camera.get() != model) return;
         InstantsControls.Control owner = control.get();
         clearSelection();
         control.clear();
         camera.clear();
-        if (owner != null) Utils.runOnMainThread(() -> owner.showSelection(selection(owner)));
+        if (owner != null) Utils.runOnMainThread(() -> refresh(owner));
     }
 
     static synchronized void settingChanged() {
@@ -63,20 +71,23 @@ public final class CameraGallery {
         refresh();
     }
 
-    static synchronized GalleryPicker.Selection selection(InstantsControls.Control owner) {
-        return control.get() == owner ? pending : null;
-    }
-
     static synchronized int beginPick() {
-        InstantsControls.Control owner = control.get();
-        if (owner == null || !owner.isAttachedToWindow() || camera.get() == null || !enabled()) return 0;
-        return ++pickToken;
+        if (picking || camera.get() == null || !enabled()) return 0;
+        picking = true;
+        int token = ++pickToken;
+        refresh();
+        return token;
     }
 
     static synchronized boolean isPickCurrent(int token) {
-        InstantsControls.Control owner = control.get();
-        return token != 0 && token == pickToken && camera.get() != null &&
-                owner != null && owner.isAttachedToWindow() && enabled();
+        return picking && token == pickToken && camera.get() != null && enabled();
+    }
+
+    static synchronized boolean finishPick(int token) {
+        if (!isPickCurrent(token)) return false;
+        picking = false;
+        refresh();
+        return true;
     }
 
     static synchronized boolean acceptPick(int token, GalleryPicker.Selection selection) {
@@ -96,12 +107,13 @@ public final class CameraGallery {
 
     private static void clearSelection() {
         pickToken++;
+        picking = false;
         if (pending != null) pending.discard();
         pending = null;
     }
 
     private static synchronized GalleryPicker.Selection take(Object model, boolean video) {
-        if (model == null || model != camera.get() || pending == null || !enabled() ||
+        if (model == null || model != camera.get() || pending == null || picking || !enabled() ||
                 (pending.file != null) != video) return null;
         GalleryPicker.Selection selection = pending;
         pending = null;
@@ -145,11 +157,10 @@ public final class CameraGallery {
 
         // Keep the dimension order the camera uses for the original file.
         int[] stored = readDimensions(recording);
-        if (stored != null) {
-            if (first == stored[0] && second == stored[1]) return new VideoReplacement(video.file, video.width, video.height);
-            if (first == stored[1] && second == stored[0]) return new VideoReplacement(video.file, video.height, video.width);
+        if (stored != null && Integer.compare(first, second) * Integer.compare(stored[0], stored[1]) < 0) {
+            return new VideoReplacement(video.file, video.height, video.width);
         }
-        return new VideoReplacement(video.file, first, second);
+        return new VideoReplacement(video.file, video.width, video.height);
     }
 
     private static int[] readDimensions(File recording) {
@@ -170,11 +181,16 @@ public final class CameraGallery {
 
     private static synchronized void refresh() {
         InstantsControls.Control owner = control.get();
-        if (owner != null) owner.showSelection(pending);
+        if (owner != null) owner.showSelection(pending, picking);
+    }
+
+    private static synchronized void refresh(InstantsControls.Control owner) {
+        if (control.get() == owner) owner.showSelection(pending, picking);
+        else owner.showSelection(null, false);
     }
 
     static synchronized boolean discardPick(InstantsControls.Control owner) {
-        if (selection(owner) == null) return false;
+        if (control.get() != owner || pending == null) return false;
         clearSelection();
         refresh();
         Utils.showToastShort(L10n.t("Gallery selection cleared"));

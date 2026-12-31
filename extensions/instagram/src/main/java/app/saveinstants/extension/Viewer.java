@@ -6,8 +6,6 @@ package app.saveinstants.extension;
 import android.content.Context;
 
 import java.lang.reflect.Field;
-import java.util.Collections;
-import java.util.Date;
 
 /** Saves the Instant that Instagram's viewer is showing when the button is tapped. */
 public final class Viewer {
@@ -31,15 +29,7 @@ public final class Viewer {
                 Utils.showToastShort(L10n.t("Couldn't find this Instant's media"));
                 return;
             }
-            PostDetails details = PostDetails.of(snapshot.id, snapshot.username,
-                    snapshot.takenAtMs == null ? null : new Date(snapshot.takenAtMs));
-            if (snapshot.videoUrl != null) {
-                MediaSave.saveVideo(context, Collections.singletonList(MediaSave.Rendition.of(snapshot.videoUrl)),
-                        null, details);
-            } else {
-                MediaSave.savePhoto(context, Collections.singletonList(MediaSave.Rendition.of(snapshot.imageUrl)),
-                        details);
-            }
+            MediaSave.save(context, snapshot);
         } catch (Throwable failure) {
             Logger.printException(() -> "Save Instants: the viewer download failed", failure);
             Utils.showToastShort(L10n.t("Couldn't save this Instant"));

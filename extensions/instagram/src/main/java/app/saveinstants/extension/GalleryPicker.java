@@ -20,6 +20,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.webkit.MimeTypeMap;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -68,6 +69,7 @@ public final class GalleryPicker extends Fragment {
             picker.launch();
         } catch (RuntimeException failure) {
             picker.detach();
+            CameraGallery.finishPick(token);
             Logger.printException(() -> "Save Instants: could not open the camera gallery", failure);
             Utils.showToastShort(L10n.t("Couldn't open the gallery"));
         }
@@ -96,13 +98,16 @@ public final class GalleryPicker extends Fragment {
         Activity activity = getActivity();
         Bundle args = getArguments();
         detach();
-        if (activity == null || args == null || resultCode != Activity.RESULT_OK || data == null) return;
-        Uri uri = data.getData();
-        if (uri == null) return;
-        Context application = activity.getApplicationContext();
+        if (args == null) return;
         int token = args.getInt(TOKEN);
+        Uri uri = resultCode == Activity.RESULT_OK && data != null ? data.getData() : null;
+        if (activity == null || uri == null) {
+            CameraGallery.finishPick(token);
+            return;
+        }
+        Context application = activity.getApplicationContext();
         if (!Utils.runOnBackgroundThread(() -> prepare(application, uri, token))) {
-            Utils.showToastShort(L10n.t("Couldn't open the selected media"));
+            showError(token, "Couldn't open the selected media");
         }
     }
 
@@ -112,6 +117,7 @@ public final class GalleryPicker extends Fragment {
     }
 
     private static void prepare(Context context, Uri uri, int token) {
+        if (!CameraGallery.isPickCurrent(token)) return;
         try {
             Selection media = load(context, uri);
             Utils.runOnMainThread(() -> {
@@ -131,18 +137,18 @@ public final class GalleryPicker extends Fragment {
 
     private static void showError(int token, String message) {
         Utils.runOnMainThread(() -> {
-            if (CameraGallery.isPickCurrent(token)) Utils.showToastShort(L10n.t(message));
+            if (CameraGallery.finishPick(token)) Utils.showToastShort(L10n.t(message));
         });
     }
 
     private static Selection load(Context context, Uri uri) throws IOException {
         String type = context.getContentResolver().getType(uri);
-        if (type != null && type.startsWith("video/")) return video(context, uri);
+        if (type != null && type.startsWith("video/")) return video(context, uri, type);
         if (type != null && type.startsWith("image/")) return photo(context, uri);
         try {
             return photo(context, uri);
         } catch (IOException notAnImage) {
-            return video(context, uri);
+            return video(context, uri, type);
         }
     }
 
@@ -166,7 +172,7 @@ public final class GalleryPicker extends Fragment {
         return new Selection(image, null, image.getWidth(), image.getHeight());
     }
 
-    private static Selection video(Context context, Uri uri) throws IOException {
+    private static Selection video(Context context, Uri uri, String type) throws IOException {
         File directory = new File(context.getCacheDir(), "save-instants-camera");
         if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) {
             throw new IOException("Couldn't prepare a video file");
@@ -180,7 +186,8 @@ public final class GalleryPicker extends Fragment {
                 }
             }
         }
-        File clip = File.createTempFile("gallery-", ".mp4", directory);
+        String extension = type == null ? null : MimeTypeMap.getSingleton().getExtensionFromMimeType(type);
+        File clip = File.createTempFile("gallery-", extension == null ? ".mp4" : "." + extension, directory);
         try {
             try (InputStream input = context.getContentResolver().openInputStream(uri);
                  OutputStream output = new FileOutputStream(clip)) {
@@ -195,7 +202,15 @@ public final class GalleryPicker extends Fragment {
                 int width = Integer.parseInt(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
                 int height = Integer.parseInt(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
                 if (duration <= 0 || width <= 0 || height <= 0) throw new IOException("Incomplete video");
-                Bitmap preview = retriever.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 256, 256);
+                String rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION);
+                boolean rotated = "90".equals(rotation) || "270".equals(rotation);
+                int displayWidth = rotated ? height : width;
+                int displayHeight = rotated ? width : height;
+                double scale = Math.min(1d, 256d / Math.max(displayWidth, displayHeight));
+                int previewWidth = Math.max(1, (int) Math.round(displayWidth * scale));
+                int previewHeight = Math.max(1, (int) Math.round(displayHeight * scale));
+                Bitmap preview = retriever.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                        previewWidth, previewHeight);
                 if (preview == null) throw new IOException("Couldn't preview the selected video");
                 return new Selection(preview, clip, width, height);
             } finally {

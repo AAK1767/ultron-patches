@@ -9,8 +9,10 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.cloneMutable
 import app.morphe.util.numberOfParameterRegistersLogical
 import app.morphe.util.p0Register
@@ -33,6 +35,25 @@ private const val GALLERY = "$EXTENSION_PACKAGE/CameraGallery;"
 private const val REPLACEMENT = "$EXTENSION_PACKAGE/CameraGallery\$VideoReplacement;"
 private const val WHAT = "Instants camera gallery"
 
+@Suppress("unused")
+val instantsCameraGalleryButtonPatch = bytecodePatch(
+    name = "Instants Camera Gallery Button",
+    description = "Adds a gallery picker to the Instants camera for posting photos and short videos. " +
+        "Turn it on in the Save Instants settings page.",
+    default = true,
+) {
+    category("Downloads")
+    dependsOn(instantsSettingsPatch, instantsToolbarPatch)
+    compatibleWith(*AppCompatibilities.instagram())
+
+    execute {
+        val writeCameraModel = cameraModelHook()
+        val writeGalleryHooks = cameraGalleryHook()
+        writeCameraModel()
+        writeGalleryHooks()
+    }
+}
+
 private val photoStepParameters = listOf(CONTEXT, BITMAP, CAMERA)
 private fun Method.types() = parameterTypes.map(Any::toString)
 private fun Method.code() = implementation?.instructions?.toList().orEmpty()
@@ -41,7 +62,7 @@ private fun <T> List<T>.unique(anchor: String): T = singleOrNull()
     ?: throw PatchException("$WHAT: expected one $anchor, found $size")
 
 /** Resolves the camera's hooks before changing any instructions. */
-internal fun BytecodePatchContext.cameraGalleryHook(): () -> Unit {
+private fun BytecodePatchContext.cameraGalleryHook(): () -> Unit {
     val camera = classDefByOrNull(CAMERA) ?: throw PatchException("$WHAT: camera view model missing")
     val photoStep = camera.methods.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&

@@ -7,7 +7,10 @@ package app.morphe.patches.instagram.saveinstants
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.p0Register
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -31,9 +34,29 @@ internal const val VIEWER_STUB_CURRENT_ITEM = "currentItem"
 internal const val VIEWER_STUB_AVAILABLE = "available"
 internal const val VIEWER_STUB_MEDIA_CLASS = "mediaClass"
 
+@Suppress("unused")
+val instantsDownloadButtonPatch = bytecodePatch(
+    name = "Instants Download Button",
+    description = "Adds a button to the Instants viewer to download the Instant on screen to your gallery.",
+    default = true,
+) {
+    category("Downloads")
+    dependsOn(instantsSettingsPatch, instantsMediaPatch, instantsToolbarPatch)
+    compatibleWith(*AppCompatibilities.instagram())
+
+    execute {
+        val media = mediaModel(NAMED_MEDIA, "XDTMediaDict")
+        val readItem = findViewerItemReader(findInstantItemType(media))
+            ?: throw PatchException("Could not uniquely resolve the viewer's current Instant")
+        val writeViewerModel = viewerModelHook()
+        hookViewer(readItem, media)
+        writeViewerModel()
+    }
+}
+
 private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
 
-internal fun BytecodePatchContext.findViewerItemReader(itemType: String): String? {
+private fun BytecodePatchContext.findViewerItemReader(itemType: String): String? {
     val model = classDefByOrNull(VIEWER_MODEL) ?: return null
     return viewerItemReader(model.methods, model.fields, itemType)
 }
@@ -155,7 +178,7 @@ private fun BytecodePatchContext.viewerItemReader(
         ?: idReads.distinct().singleOrNull()
 }
 
-internal fun BytecodePatchContext.hookViewer(readItem: String, media: String) {
+private fun BytecodePatchContext.hookViewer(readItem: String, media: String) {
     val stubs = mutableClassDefBy(VIEWER).methods
     stubs.single {
         it.isStatic() && it.name == VIEWER_STUB_CURRENT_ITEM && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;")

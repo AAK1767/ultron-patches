@@ -40,6 +40,9 @@ public final class InstantsVault {
         return q > 0 ? url.substring(0, q) : url;
     }
 
+    // The capture patch makes this true when it installs the constructor hook.
+    static boolean captureAvailable() { return false; }
+
     /** Called by the Save Instants patch with the item's Media object. */
     public static void noteMedia(Object media) {
         if (media == null) return;

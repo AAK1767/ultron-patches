@@ -57,7 +57,11 @@ jobs:
           catalog = json.loads(pathlib.Path('patches-list.json').read_text())
           assert catalog['version'].removeprefix('v') == version
           names = {p['name'] for p in catalog['patches']}
-          assert {'Save Instants','Block online ads','Force offline','Remove offline house ads','Report network as online','Skip rewarded ads and grant local rewards'} <= names
+          assert {
+              'Save Instants', 'Instants Download Button', 'Instants Camera Gallery Button',
+              'Block online ads', 'Force offline', 'Remove offline house ads',
+              'Report network as online', 'Skip rewarded ads and grant local rewards',
+          } <= names
           apps = {a['packageName'] for p in catalog['patches'] for a in p['compatiblePackages'] or []}
           assert {'com.instagram.android','com.JindoBlu.TwoPlayerGamesChallenge'} <= apps
           asset = pathlib.Path(f'patches/build/libs/patches-{version}.mpp')

@@ -63,67 +63,58 @@ final class MenuPage {
         LinearLayout rows = new LinearLayout(context);
         rows.setOrientation(LinearLayout.VERTICAL);
 
-        rows.addView(switchRow(context, palette, SettingsIcons.DOWNLOADS,
-                L10n.t(context, "Save Instants"),
-                L10n.t(context, "Records received Instants in the vault while you view them."),
-                Settings.SAVE_INSTANTS.get(),
-                on -> Settings.SAVE_INSTANTS.save(on)));
-        rows.addView(switchRow(context, palette, SettingsIcons.DOWNLOADS,
-                L10n.t(context, "Keep Instants offline"),
-                L10n.t(context, "Automatically saves private media copies when capture is on."),
-                Settings.KEEP_INSTANTS_OFFLINE.get(),
-                on -> Settings.KEEP_INSTANTS_OFFLINE.save(on)));
-        // Present only where the patch found Instagram's Instants viewer. Elsewhere the row says so
-        // and does nothing, so a missing button is explained rather than a mystery.
-        boolean viewerHooked = Viewer.available();
-        View viewerRow = switchRow(context, palette, SettingsIcons.DOWNLOADS,
-                L10n.t(context, "Download button on Instants"),
-                viewerHooked
-                        ? L10n.t(context, "Adds a download button to the Instants toolbar.")
-                        : L10n.t(context, "Not available in this Instagram version."),
-                viewerHooked && Settings.SHOW_VIEWER_BUTTON.get(),
-                on -> {
-                    if (viewerHooked) Settings.SHOW_VIEWER_BUTTON.save(on);
-                });
-        if (!viewerHooked) {
-            viewerRow.setAlpha(0.5f);
-            viewerRow.setOnClickListener(null);
-            viewerRow.setClickable(false);
+        boolean capture = InstantsVault.captureAvailable();
+        if (capture) {
+            rows.addView(switchRow(context, palette, SettingsIcons.DOWNLOADS,
+                    L10n.t(context, "Save Instants"),
+                    L10n.t(context, "Records received Instants in the vault while you view them."),
+                    Settings.SAVE_INSTANTS.get(),
+                    on -> Settings.SAVE_INSTANTS.save(on)));
+            rows.addView(switchRow(context, palette, SettingsIcons.DOWNLOADS,
+                    L10n.t(context, "Keep Instants offline"),
+                    L10n.t(context, "Automatically saves private media copies when capture is on."),
+                    Settings.KEEP_INSTANTS_OFFLINE.get(),
+                    on -> Settings.KEEP_INSTANTS_OFFLINE.save(on)));
         }
-        rows.addView(viewerRow);
-        boolean galleryAvailable = CameraGallery.available();
-        View galleryRow = switchRow(context, palette, SettingsIcons.FEED,
-                L10n.t(context, "Gallery button on Instants camera"),
-                L10n.t(context, galleryAvailable
-                        ? "Choose a photo or short video to post with the shutter."
-                        : "Not available in this Instagram version."),
-                galleryAvailable && Settings.CAMERA_GALLERY.get(),
-                on -> {
-                    Settings.CAMERA_GALLERY.save(on);
-                    CameraGallery.settingChanged();
-                });
-        if (!galleryAvailable) {
-            galleryRow.setAlpha(0.5f);
-            galleryRow.setOnClickListener(null);
-            galleryRow.setClickable(false);
+        if (Viewer.available()) {
+            rows.addView(switchRow(context, palette, SettingsIcons.DOWNLOADS,
+                    L10n.t(context, "Download button on Instants"),
+                    L10n.t(context, "Adds a download button to the Instants toolbar."),
+                    Settings.SHOW_VIEWER_BUTTON.get(),
+                    on -> {
+                        Settings.SHOW_VIEWER_BUTTON.save(on);
+                        InstantsControls.settingsChanged();
+                    }));
         }
-        rows.addView(galleryRow);
-        rows.addView(row(context, palette, SettingsIcons.FEED,
-                L10n.t(context, "Saved Instants"),
-                L10n.t(context, "Browse received Instants captured on this phone and download them."),
-                () -> InstantsVaultPage.open(context)));
-        rows.addView(row(context, palette, SettingsIcons.SEARCH,
-                L10n.t(context, "Capture Instants from"),
-                L10n.t(context, "Usernames to capture Instants from (empty = everyone). Tap to edit."),
-                () -> InstantsVaultPage.openAllowlistDialog(context)));
-        rows.addView(row(context, palette, SettingsIcons.DOWNLOADS,
-                L10n.t(context, "Export vault backup"),
-                L10n.t(context, "Save a ZIP in Files before uninstalling Instagram or switching phones."),
-                () -> VaultBackupPicker.open(context, true)));
-        rows.addView(row(context, palette, SettingsIcons.UPDATES,
-                L10n.t(context, "Restore vault backup"),
-                L10n.t(context, "Merge a backup ZIP into the vault."),
-                () -> VaultBackupPicker.open(context, false)));
+        if (CameraGallery.available()) {
+            rows.addView(switchRow(context, palette, SettingsIcons.FEED,
+                    L10n.t(context, "Gallery button on Instants camera"),
+                    L10n.t(context, "Choose a photo or short video to post with the shutter."),
+                    Settings.CAMERA_GALLERY.get(),
+                    on -> {
+                        Settings.CAMERA_GALLERY.save(on);
+                        CameraGallery.settingChanged();
+                        InstantsControls.settingsChanged();
+                    }));
+        }
+        if (capture) {
+            rows.addView(row(context, palette, SettingsIcons.FEED,
+                    L10n.t(context, "Saved Instants"),
+                    L10n.t(context, "Browse received Instants captured on this phone and download them."),
+                    () -> InstantsVaultPage.open(context)));
+            rows.addView(row(context, palette, SettingsIcons.SEARCH,
+                    L10n.t(context, "Capture Instants from"),
+                    L10n.t(context, "Usernames to capture Instants from (empty = everyone). Tap to edit."),
+                    () -> InstantsVaultPage.openAllowlistDialog(context)));
+            rows.addView(row(context, palette, SettingsIcons.DOWNLOADS,
+                    L10n.t(context, "Export vault backup"),
+                    L10n.t(context, "Save a ZIP in Files before uninstalling Instagram or switching phones."),
+                    () -> VaultBackupPicker.open(context, true)));
+            rows.addView(row(context, palette, SettingsIcons.UPDATES,
+                    L10n.t(context, "Restore vault backup"),
+                    L10n.t(context, "Merge a backup ZIP into the vault."),
+                    () -> VaultBackupPicker.open(context, false)));
+        }
         rows.addView(row(context, palette, SettingsIcons.LICENSE,
                 L10n.t(context, "Licenses"),
                 L10n.t(context, "Open-source notices for this patch and the projects it is built on."),

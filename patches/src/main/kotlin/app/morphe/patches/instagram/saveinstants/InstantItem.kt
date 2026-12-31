@@ -7,6 +7,7 @@
 package app.morphe.patches.instagram.saveinstants
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -14,8 +15,6 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import com.android.tools.smali.dexlib2.iface.Method
 
 internal const val SAVE_INSTANTS_PATCH = "Save Instants"
-internal const val SAVE_INSTANTS_HOOK =
-    "$EXTENSION_PACKAGE/InstantsVault;->noteMedia(Ljava/lang/Object;)V"
 
 /** Finds the Instant data class by its media constructor and the view modes used in its hash. */
 internal fun BytecodePatchContext.findInstantItemType(media: String): String {
@@ -27,14 +26,14 @@ internal fun BytecodePatchContext.findInstantItemType(media: String): String {
     val matches = candidates("ONCE").filter { it.type in replayable }.ifEmpty { candidates("NUX_VIDEO") }
 
     return matches.singleOrNull()?.type
-        ?: throw PatchException("$SAVE_INSTANTS_PATCH: expected one Instant item class, found ${matches.size}")
+        ?: throw PatchException("Expected one Instant item class, found ${matches.size}")
 }
 
 private fun Method.isInstantConstructor(media: String) =
     name == "<init>" && parameterTypes.firstOrNull()?.toString() == media && implementation != null
 
-/** Prepares the hook that hands the Instant constructor's first argument to the extension. */
-internal fun BytecodePatchContext.instantItemHook(itemType: String, media: String): () -> Unit {
+/** Hands the Instant constructor's first argument to the vault. */
+internal fun BytecodePatchContext.hookInstantCapture(itemType: String, media: String) {
     val constructors = mutableClassDefBy(itemType).methods.filter { it.isInstantConstructor(media) }
     if (constructors.size != 1) {
         throw PatchException(
@@ -42,6 +41,12 @@ internal fun BytecodePatchContext.instantItemHook(itemType: String, media: Strin
         )
     }
 
-    val constructor = constructors.single()
-    return { constructor.addInstruction(0, "invoke-static/range { p1 .. p1 }, $SAVE_INSTANTS_HOOK") }
+    val available = mutableClassDefBy("$EXTENSION_PACKAGE/InstantsVault;").methods.single {
+        it.name == "captureAvailable" && it.parameterTypes.isEmpty() && it.returnType == "Z"
+    }
+    constructors.single().addInstruction(
+        0,
+        "invoke-static/range { p1 .. p1 }, $EXTENSION_PACKAGE/InstantsVault;->noteMedia(Ljava/lang/Object;)V",
+    )
+    available.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
 }

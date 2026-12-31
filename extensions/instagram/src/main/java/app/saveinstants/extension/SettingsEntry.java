@@ -44,6 +44,7 @@ public final class SettingsEntry {
     public static View withSettingsRow(Bundle arguments, View screen) {
         try {
             if (screen == null || !isMainScreen(arguments)) return screen;
+            if (!InstantsVault.captureAvailable() && !Viewer.available() && !CameraGallery.available()) return screen;
             return above(screen);
         } catch (Throwable failure) {
             Logger.printException(() -> "Save Instants: could not add the settings row", failure);

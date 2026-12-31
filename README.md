@@ -10,15 +10,20 @@ Alternatively, add `AAK1767/ultron-patches` as a remote patch source. Use Morphe
 
 | App | Patches | Original source |
 |---|---:|---|
-| Instagram | 1 | [SaveInstants](https://github.com/AAK1767/SaveInstants) v1.4.0 |
+| Instagram | 3 | [SaveInstants](https://github.com/AAK1767/SaveInstants) v1.4.0 |
 | 2 Player Games | 5 | [morphe-2player-patches](https://github.com/AAK1767/morphe-2player-patches) v1.1.1 |
 
 ### Instagram
 
-**Save Instants**: on-device management of received Instants while viewing them, downloads, favorites, backup/restore and optional gallery controls. Capture starts off. Only save media you have permission to keep. The original feature configuration and listed compatibility targets are unchanged:
-460.0.0.45.74, 458.0.0.58.163, 457.0.0.55.73 and 456.0.0.53.78 (supported ABI/version codes in the generated catalog).
+- **Save Instants** keeps received Instants in a vault with offline copies, bulk downloads, favorites, and backup and restore. Capture starts off.
+- **Instants Download Button** adds a download button to the Instants viewer.
+- **Instants Camera Gallery Button** adds a gallery picker for photos and short videos. Turn it on in the Save Instants settings page.
 
-Export a vault backup from Save Instants before changing installations. See [the original documentation](https://github.com/AAK1767/SaveInstants#readme) for details.
+Select any combination in Morphe. All three patches are selected by default. Their controls appear under **Save Instants** in Instagram's **Settings and activity**.
+
+Supported versions are 460.0.0.45.74, 458.0.0.58.163, 457.0.0.55.73 and 456.0.0.53.78. See the generated catalog for supported ABI and version codes.
+
+Export a vault backup from Save Instants before changing installations. See [the Instants documentation](README.saveinstants.md) for details.
 
 ### 2 Player Games
 

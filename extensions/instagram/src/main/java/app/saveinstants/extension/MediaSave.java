@@ -19,48 +19,31 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Date;
-import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.saveinstants.extension.InstantsVault.Item;
 
 final class MediaSave {
     /** The gallery folder an Instant is saved into, under Pictures or Movies. */
     static final String FOLDER = "Instants";
+    private static final Set<String> ACTIVE_DOWNLOADS = ConcurrentHashMap.newKeySet();
 
     private MediaSave() {
     }
 
-    /** One address a picture or video can be fetched from. */
-    static final class Rendition {
-        final String url;
-
-        private Rendition(String url) {
-            this.url = url;
-        }
-
-        static Rendition of(String url) {
-            return new Rendition(url);
-        }
-    }
-
-    /** Saves the first of [renditions] to Movies/Instants. [unused] stays for the vault page's call. */
-    static void saveVideo(Context context, List<Rendition> renditions, Object unused, PostDetails details) {
-        save(context, renditions, details, true);
-    }
-
-    /** Saves the first of [renditions] to Pictures/Instants. */
-    static void savePhoto(Context context, List<Rendition> renditions, PostDetails details) {
-        save(context, renditions, details, false);
-    }
-
-    private static void save(Context context, List<Rendition> renditions, PostDetails details, boolean video) {
-        if (renditions == null || renditions.isEmpty()) {
-            Utils.showToastShort(L10n.t("No media address available."));
+    static void save(Context context, InstantsVault.Snapshot snapshot) {
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        boolean video = snapshot.videoUrl != null;
+        String url = video ? snapshot.videoUrl : snapshot.imageUrl;
+        PostDetails details = PostDetails.of(snapshot.id, snapshot.username,
+                snapshot.takenAtMs == null ? null : new Date(snapshot.takenAtMs));
+        String key = InstantsVault.basePk(snapshot.id);
+        if (!ACTIVE_DOWNLOADS.add(key)) {
+            Utils.showToastShort(L10n.t("This Instant is already downloading"));
             return;
         }
-        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-        String url = renditions.get(0).url;
         boolean queued = Utils.runOnBackgroundThread(() -> {
             try {
                 write(application, VaultMedia.openRemote(url), extensionOf(url, video), details, video);
@@ -68,9 +51,14 @@ final class MediaSave {
             } catch (IOException | RuntimeException failure) {
                 Logger.printException(() -> "Save Instants: could not save an Instant", failure);
                 Utils.showToastShort(L10n.t("Couldn't save this Instant"));
+            } finally {
+                ACTIVE_DOWNLOADS.remove(key);
             }
         });
-        if (!queued) Utils.showToastShort(L10n.t("Couldn't start the download"));
+        if (!queued) {
+            ACTIVE_DOWNLOADS.remove(key);
+            Utils.showToastShort(L10n.t("Couldn't start the download"));
+        }
     }
 
     static void download(Context context, Item item) throws IOException {

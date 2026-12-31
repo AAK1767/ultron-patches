@@ -1,12 +1,10 @@
 <#
 .SYNOPSIS
-    Applies the Save Instants patch to an Instagram APK on this computer, with the Morphe desktop CLI.
+    Applies Instants patches to an Instagram APK on this computer with the Morphe desktop CLI.
 
 .DESCRIPTION
-    The quickest way to learn whether a NEW Instagram version still works, without a phone: the
-    patcher's finders run against the real app, and a moved anchor stops with an error that names
-    it (see docs\UPDATING.md for what each one means). A successful run proves the patch APPLIES;
-    it does not prove the feature works. Install the result and use the checklist in UPDATING.md.
+    Checks whether the selected patches apply to an Instagram APK and reports any missing bytecode
+    anchors. The output is unsigned for local verification.
 
     The input must be a single APK. A split bundle (.apkm, .xapk) has to be merged first; Morphe
     Manager does that for you, which is why it is the easier route for a real install.
@@ -17,17 +15,25 @@
 .PARAMETER DesktopJar
     The Morphe desktop CLI jar (morphe-desktop-*.jar). Or set SAVEINSTANTS_DESKTOP_JAR.
 
+.PARAMETER Patches
+    Patch names to enable. Defaults to all three Instants patches.
+
 .PARAMETER Force
     Pass -f to the CLI so it patches a version the patch does not list as supported. This is
     what you want for a new Instagram release.
 
 .EXAMPLE
     .\scripts\patch-apk.ps1 -Apk C:\apks\instagram-new.apk -DesktopJar C:\tools\morphe-desktop.jar -Force
+
+.EXAMPLE
+    .\scripts\patch-apk.ps1 -Apk C:\apks\instagram.apk -Patches 'Instants Download Button'
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Apk,
     [string]$DesktopJar = $env:SAVEINSTANTS_DESKTOP_JAR,
-    [switch]$Force
+    [switch]$Force,
+    [ValidateSet('Save Instants', 'Instants Download Button', 'Instants Camera Gallery Button')]
+    [string[]]$Patches = @('Save Instants', 'Instants Download Button', 'Instants Camera Gallery Button')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,7 +51,8 @@ if (-not $bundle) { throw 'No bundle yet. Run .\scripts\build.ps1 first.' }
 $out = Join-Path (Split-Path -Parent (Resolve-Path -LiteralPath $Apk)) ([IO.Path]::GetFileNameWithoutExtension($Apk) + '-saveinstants.apk')
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('saveinstants-' + [guid]::NewGuid().ToString('N'))
 
-$cli = @('patch', '--exclusive', '--unsigned', '-p', $bundle.FullName, '-o', $out, '-t', $temp, '-e', 'Save Instants')
+$cli = @('patch', '--exclusive', '--unsigned', '-p', $bundle.FullName, '-o', $out, '-t', $temp)
+foreach ($patch in $Patches) { $cli += @('-e', $patch) }
 if ($Force) { $cli += '-f' }
 $cli += (Resolve-Path -LiteralPath $Apk).Path
 
@@ -64,9 +71,8 @@ try {
 
 if ($code -ne 0 -or -not (Test-Path -LiteralPath $out)) {
     Write-Host ''
-    Write-Host 'PATCHING FAILED. The error above names the anchor that moved; docs\UPDATING.md maps each one.' -ForegroundColor Red
+    Write-Host 'PATCHING FAILED. See the patcher output above.' -ForegroundColor Red
     exit 1
 }
 Write-Host ''
 Write-Host "Patched (unsigned): $out" -ForegroundColor Green
-Write-Host 'It applies. Now install it and run the checklist in docs\UPDATING.md; applying is not the same as working.'
