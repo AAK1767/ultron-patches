@@ -90,3 +90,17 @@ Roadmap_Blocked.md
 /apk/
 /tools/
 /analysis/
+
+# Collection migration: source, docs and verification tools are tracked.
+!README.saveinstants.md
+!/tools/
+!/tools/twoplayer/
+!/tools/twoplayer/**
+!/tests/
+!/tests/twoplayer/
+!/tests/twoplayer/**
+!NOTICE.twoplayer
+*.apk
+*.xapk
+*.mpp
+/local.properties

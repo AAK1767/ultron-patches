@@ -1,123 +1,68 @@
-# Save Instants
+# Ultron's Patches
 
-A standalone [Morphe](https://github.com/MorpheApp) patch for Instagram. It keeps the Instants you
-receive on your phone while you view them, and adds a **Save Instants** page to Instagram's own
-Settings and activity screen where you can browse them, download them and choose whose Instants to
-keep.
+An independent, multi-app patch collection for use with Morphe Manager and Morphe Desktop.
 
-It started as a patch inside a personal fork of [HushGram](https://github.com/SysAdminDoc/HushGram)
-and was split out so it can be installed on its own, next to upstream HushGram or without it, with no
-fork to keep in sync.
+[**Add Ultron's Patches to Morphe**](https://morphe.software/add-source?github=AAK1767/ultron-patches&name=Ultron%27s%20Patches)
 
-## What it does
+Alternatively, add `AAK1767/ultron-patches` as a remote patch source. Use Morphe Manager 2.13.0 / Patcher 2.9.2 or a newer compatible version.
 
-* Adds a **Save Instants** row at the top of *Settings and activity*. It opens a small menu:
-  * **Save Instants** turns capture on or off. Capture starts off.
-  * **Keep Instants offline** automatically saves private media copies when capture is on. You can
-    also keep individual Instants offline from the vault.
-  * **Saved Instants** has grid and list views, search, grouping, favorites, and storage cleanup.
-    Long-press to select Instants for bulk offline saving, gallery downloads, or deletion. Age
-    cleanup and storage trimming preserve favorites.
-  * **Capture Instants from** limits capture to the usernames you enter. An empty list includes everyone.
-  * **Export vault backup** and **Restore vault backup** move saved Instants between installations.
-  * **Licenses** shows the open-source notices.
-* The **download arrow in the Instants viewer toolbar** saves the Instant on screen in one tap.
-  You can turn it off in Save Instants.
-* **Gallery button on Instants camera** adds a picker for photos and videos up to 6.5 seconds.
-  Turn it on in Save Instants, pick your media from the camera toolbar, then tap the shutter for a
-  photo or hold it for a video. Long-press the gallery button to clear the selection.
-  The feature is adapted from [Meta Patches](https://github.com/hemk651/meta-patches).
-* On builds where a toolbar hook changes, the affected switch shows as unavailable and the patch log
-  identifies the missing hook.
-* While capture is on, an Instant you view is recorded. Nothing is captured from Instants you don't open.
-* **Download** saves to `Pictures/Instants` or `Movies/Instants` in your gallery.
+## Supported apps
 
-## Keep your vault through a reinstall
+| App | Patches | Original source |
+|---|---:|---|
+| Instagram | 1 | [SaveInstants](https://github.com/AAK1767/SaveInstants) v1.4.0 |
+| 2 Player Games | 5 | [morphe-2player-patches](https://github.com/AAK1767/morphe-2player-patches) v1.1.1 |
 
-Before uninstalling Instagram or clearing its app data, open **Save Instants → Export vault backup**
-and save the ZIP in Downloads or another location in Files. Export includes offline media, senders,
-dates, and favorites. It tries to fetch media for entries that only have a link and reports how many
-entries have media in the ZIP. Keep a fresh backup after capturing more Instants.
+### Instagram
 
-On the new installation, open **Save Instants → Restore vault backup** and select the ZIP. Restore
-merges with any Instants already in the vault. Entries whose links had expired before export can
-still show their saved metadata.
+**Save Instants**: on-device management of received Instants while viewing them, downloads, favorites, backup/restore and optional gallery controls. Capture starts off. Only save media you have permission to keep. The original feature configuration and listed compatibility targets are unchanged:
+460.0.0.45.74, 458.0.0.58.163, 457.0.0.55.73 and 456.0.0.53.78 (supported ABI/version codes in the generated catalog).
 
-## Add it to Morphe
+Export a vault backup from Save Instants before changing installations. See [the original documentation](https://github.com/AAK1767/SaveInstants#readme) for details.
 
-**On your Android phone, open this link and tap *Open in Morphe*:**
+### 2 Player Games
 
-### [Add Save Instants to Morphe](https://morphe.software/add-source?github=AAK1767/SaveInstants)
+| Patch | Default |
+|---|---|
+| Remove offline house ads | On |
+| Block online ads | On |
+| Force offline | Off |
+| Report network as online | Off |
+| Skip rewarded ads and grant local rewards | Off |
 
-That adds this repository as a patch source, so Morphe Manager can also offer you each new version.
+Both ARM64-only and multi-ABI inputs are accepted; other native ABI libraries are preserved but not patched. The game-specific native resolver fails closed if its IL2CPP fingerprints do not match. Version compatibility is experimental and not a guarantee for all versions.
+Force offline prevents direct connections, so real online features will not work even if status is reported as online.
+Rewarded behavior is an optional local callback only; no server responses or billing receipts are fabricated.
 
-If the link doesn't open Manager, add the source by hand, either way:
+The previous game releases were verified against 7.20.4 and 7.22.3; no gameplay/device test is claimed. See [the original documentation](https://github.com/AAK1767/morphe-2player-patches) for limitations.
 
-* In Morphe Manager, **Settings > Sources**, add `AAK1767/SaveInstants`; or
-* use the source URL `https://raw.githubusercontent.com/AAK1767/SaveInstants/main/patches-bundle.json`.
+## Migrating
 
-Then:
+Existing repositories are left online. Add this new source and disable the overlapping patches or old sources to avoid duplicates. A separate source can have a different patch selection; review the defaults. Use your existing APK signing key before updating apps and back up local data.
 
-1. Pick your Instagram APK (the supported version is below).
-2. Select the **Save Instants** patch and tap **Patch**.
-3. Install the result, then open Instagram's **Settings and activity**: the **Save Instants** row is at the top.
+## Source layout and building
 
-Notes:
+- `patches/src/main/kotlin/app/morphe/patches/instagram/`: Instagram bytecode patches.
+- `patches/src/main/kotlin/app/arham/patches/twoplayer/`: 2 Player Games native and manifest patches.
+- `extensions/instagram/`: Instagram runtime Java extension and tests.
+- `patches/src/patchListGenerator/`: patch catalog generator.
+- `scripts/check-wiring.py`: Instagram patch/extension descriptor checks.
+- `tools/twoplayer/`: native verification tools and harness.
 
-* **Morphe Manager 2.6.0.** This bundle is built on Morphe patcher 2.4.0, which is what the stable Manager 2.6.0
-  bundles. A Manager that bundles an older patcher will refuse it.
-* **Install over stock Instagram:** Android won't put a patched app over the original, so uninstall the stock
-  one first. Keep Manager's signing key after your first patch (back it up), because every update has to be signed
-  with the same key to install over the last.
-* **Shows as "unnamed" or "couldn't find the patch metadata"?** The repository needs `patches-list.json` and a
-  GitHub release carrying `patches-<version>.mpp`; see *Releasing* in [docs/UPDATING.md](docs/UPDATING.md).
-  Meanwhile you can build the bundle yourself (below) and load it in Manager as a local bundle.
+Install Java 21, Python 3 and the Android SDK required by the current Morphe Gradle plugin. Run:
 
-The newest supported Instagram build is **460.0.0.45.74** (arm64-v8a, build **386614099**), the same build targeted by [HushGram v0.0.27](https://github.com/SysAdminDoc/HushGram/releases/tag/v0.0.27).
-See [patches-list.json](patches-list.json) for all listed builds and [docs/UPDATING.md](docs/UPDATING.md)
-for how to check another build.
-
-## Building
-
-Needs a JDK (21 or newer), the Android SDK (path in `local.properties`, `sdk.dir=...`) and Python 3.
-
-```powershell
-.\scripts\build.ps1            # wiring check, unit tests, then the bundle
-.\scripts\build.ps1 -Offline   # same, from the local Gradle cache
+```sh
+python scripts/check-wiring.py
+./gradlew :extensions:instagram:testDebugUnitTest
+./gradlew :patches:buildAndroid :patches:generatePatchesList
 ```
 
-The bundle is written to `patches\build\libs\patches-<version>.mpp`.
+The MPP contains **both apps' patches**; Morphe filters by package compatibility. Publish the MPP and its metadata together. All releases should include the corresponding source and license notices.
 
-Morphe's Gradle plugin refuses to configure without GitHub credentials for its package registry.
-`build.ps1` sets placeholder values, which is enough once the dependencies are cached. On a machine
-with an empty cache, use a real token (`GITHUB_ACTOR` / `GITHUB_TOKEN`).
+The initial v1.0.0 release compiles both patch source sets with Kotlin 2.4.21 and Patcher 2.9.2, then uses D8 and the unmodified runtime extension from the publicly released SaveInstants v1.4.0 artifact (full corresponding source included). The official patch list generator loads the combined MPP and generates the catalog. See release notes for verification details.
 
-## Layout
+## Attribution
 
-```
-patches/        the Kotlin patch (what is changed in Instagram)
-  .../saveinstants/   the patch: media bridges, Instant hook, settings row, extension hookup
-  .../misc/extension/ HushGram's bytecode-search helpers (kept identical to upstream)
-  .../util/           HushGram's register-safety utilities (kept identical to upstream)
-extensions/instagram/   the Java that runs inside Instagram (vault, pages, saving)
-scripts/        build.ps1, patch-apk.ps1, check-wiring.py, dex.ps1 (search Instagram's code, no jadx needed)
-docs/UPDATING.md        keeping it working on new Instagram versions
-```
+Original SaveInstants code comes from [SaveInstants](https://github.com/AAK1767/SaveInstants), adapted from HushGram, Hushfacebook and other credited projects. The game patches come from [morphe-2player-patches](https://github.com/AAK1767/morphe-2player-patches). This project uses the official Morphe template. The project is GPLv3 with applicable additional Section 7 terms; see [LICENSE](LICENSE), [NOTICE](NOTICE) and [NOTICE.twoplayer](NOTICE.twoplayer). The Instagram extension retains its original in-app licenses.
 
-## Differences from the HushGram fork it came from
-
-* One patch, one menu; no other HushGram setting is needed or present.
-* English only (HushGram's translation table was not carried over).
-* Downloads use a deliberately small saver: one file per Instant into the gallery, named
-  `instant_<user>_<time>_<id>`. HushGram's quality choice, folder templates and DASH joining are not part of it.
-* The capture database keeps its original name, `hushgram_instants.db`, so Instants captured by the
-  old fork are still there after switching.
-
-## License
-
-GNU General Public License v3.0, with the additional Section 7 terms that apply to Morphe-derived
-projects. See [LICENSE](LICENSE) and [NOTICE](NOTICE). This project is built on HushGram, Hushfacebook,
-hushfeed and Piko, whose notices are reproduced in NOTICE and shown in the app under
-*Save Instants > Licenses*.
-
-Save Instants is an unofficial modification and is not affiliated with or endorsed by Instagram or Meta.
+Unofficial project, not affiliated with Instagram, Meta, JindoBlu or Morphe.
