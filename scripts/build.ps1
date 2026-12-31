@@ -1,15 +1,13 @@
 <#
 .SYNOPSIS
-    Builds the Save Instants patch bundle (patches\build\libs\patches-<version>.mpp).
+    Builds the Ultron's Patches bundle (patches\build\libs\patches-<version>.mpp).
 
 .DESCRIPTION
     Runs the wiring check, the extension's unit tests, the bundle build and the patches-list.json
     generation, in that order, and stops at the first failure. Commit patches-list.json with each
     release: Morphe Manager reads it from the repository root, and without it shows the source as unnamed.
 
-    Morphe's Gradle plugin will not even configure the build without GitHub credentials for its
-    package registry. Nothing is downloaded from it when the dependencies are already cached, so
-    placeholder values are enough; real ones are only needed on a machine with an empty cache.
+    Requires JDK 21 and the Android SDK. Configure credentials only if your build requests them.
 
 .PARAMETER Offline
     Build from the local Gradle cache only (fast; works once you have built before).
@@ -23,8 +21,6 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-if (-not $env:GITHUB_ACTOR) { $env:GITHUB_ACTOR = 'dummy' }
-if (-not $env:GITHUB_TOKEN) { $env:GITHUB_TOKEN = 'dummy' }
 
 # Gradle and javac write harmless notes ("uses a deprecated API") to stderr, which Windows PowerShell 5.1
 # would turn into a terminating error under -ErrorAction Stop. Judge by the exit code instead.
