@@ -1,6 +1,6 @@
 {
   "NOTE": "Generated from the compiled patch bundle. Regenerate with ./gradlew :patches:generatePatchesList and commit with patches-bundle.json.",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Block online ads",
@@ -50,6 +50,128 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "ARM64 builds with matching Unity IL2CPP fingerprints only"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Instants Camera Gallery Button",
+      "description": "Adds a gallery picker to the Instants camera for posting photos and short videos. Turn it on in the Save Instants settings page.",
+      "default": true,
+      "category": "Downloads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E1306C",
+          "signatures": [
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305",
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "versionCodes": {
+                "ARM64_V8A": 386614099
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "458.0.0.58.163",
+              "versionCodes": {
+                "ARM64_V8A": 386421780
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "457.0.0.55.73",
+              "versionCodes": {
+                "ARM64_V8A": 386314341
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "456.0.0.53.78",
+              "versionCodes": {
+                "ARM64_V8A": 386214574,
+                "ARMEABI_V7A": 386214562,
+                "X86": 386214575
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Instants Download Button",
+      "description": "Adds a button to the Instants viewer to download the Instant on screen to your gallery.",
+      "default": true,
+      "category": "Downloads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E1306C",
+          "signatures": [
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305",
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "versionCodes": {
+                "ARM64_V8A": 386614099
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "458.0.0.58.163",
+              "versionCodes": {
+                "ARM64_V8A": 386421780
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "457.0.0.55.73",
+              "versionCodes": {
+                "ARM64_V8A": 386314341
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "456.0.0.53.78",
+              "versionCodes": {
+                "ARM64_V8A": 386214574,
+                "ARMEABI_V7A": 386214562,
+                "X86": 386214575
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
             }
           ]
         }
@@ -112,7 +234,7 @@
     },
     {
       "name": "Save Instants",
-      "description": "Keeps the Instants you receive while you view them. The Save Instants page in Instagram's Settings and activity screen offers offline copies, bulk downloads, favorites, cleanup, and backup and restore. Capture starts off. Supported cameras get a gallery button for posting photos and videos, and supported viewers get a download button.",
+      "description": "Keeps the Instants you receive while you view them. The Save Instants page in Instagram's Settings and activity screen offers offline copies, bulk downloads, favorites, cleanup, and backup and restore. Capture starts off.",
       "default": true,
       "category": "Downloads",
       "compatiblePackages": [
