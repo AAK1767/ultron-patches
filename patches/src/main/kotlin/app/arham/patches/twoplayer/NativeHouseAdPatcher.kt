@@ -15,7 +15,10 @@ import java.io.RandomAccessFile
 internal object NativeHouseAdPatcher {
     data class Edit(val label: String, val offset: Int, val before: Int, val after: Int)
     data class Plan(val metadataVersion: Int, val edits: List<Edit>)
-    enum class Mode { HOUSE_ADS, ONLINE_ADS, REPORT_REACHABLE, REWARDED_LOCAL }
+    enum class Mode {
+        HOUSE_ADS, ONLINE_ADS, REPORT_REACHABLE, REWARDED_LOCAL,
+        SKIP_STARTUP, DISABLE_REVIEWS, DISABLE_TELEMETRY, SKIP_AD_INITIALIZATION
+    }
 
     private const val ASSEMBLY = "Assembly-CSharp.dll"
     private const val CORE_ASSEMBLY = "UnityEngine.CoreModule.dll"
@@ -107,7 +110,9 @@ internal object NativeHouseAdPatcher {
             val typeNames = HashMap<Int, String>()
             for (typeId in start until start + count) {
                 val p = typeOffset + typeId * 88
-                typeNames[bytes.i32(p + 8)] = string(bytes.i32(p))
+                val type = string(bytes.i32(p))
+                val namespace = string(bytes.i32(p + 4))
+                typeNames[bytes.i32(p + 8)] = if (namespace.isEmpty()) type else "$namespace.$type"
             }
             for (typeId in start until start + count) {
                 val p = typeOffset + typeId * 88
@@ -324,6 +329,10 @@ internal object NativeHouseAdPatcher {
         return matches.single()
     }
 
+    private fun coroutine(md: Metadata, owner: String, name: String): Method = md.method("$owner.$name.MoveNext") {
+        it.parent == owner && it.type.startsWith("<$name>d__") && it.name == "MoveNext" && it.arguments == 0
+    }
+
     private fun planHouseAds(metadata: ByteArray, library: ByteArray): Plan {
         val md = Metadata(Bytes(metadata))
         val elf = Elf(Bytes(library), md.maxRid)
@@ -431,7 +440,8 @@ internal object NativeHouseAdPatcher {
         // The existing GameViewExt callback wrapper dispatches the same Action<bool,string>
         // with three loads of its target, method info, and invoke pointer, then tail branches.
         val callback = md.method("Reward callback ABI") {
-            it.parent == "GameViewExt" && it.name.startsWith("<ShowRewardedAd>g__cb|") && it.arguments == 2
+            it.parent == "JungleFrog.MichaelShared.GameViewExt" &&
+                it.name.startsWith("<ShowRewardedAd>g__cb|") && it.arguments == 2
         }
         val start = elf.address(callback)
         val end = elf.methodEnd(start)
@@ -493,12 +503,89 @@ internal object NativeHouseAdPatcher {
         return Plan(md.version, edits)
     }
 
+    private fun planSkipStartup(metadata: ByteArray, library: ByteArray): Plan {
+        val md = Metadata(Bytes(metadata))
+        val elf = Elf(Bytes(library), md.maxRid)
+        val progressBar = "JungleFrog.Shared.Loader.LoaderProgressBar"
+        val start = elf.address(coroutine(md, progressBar, "SetCompleteProgress"))
+        val animate = elf.address(named(md, progressBar, "IncreaseProgressContinusly", 1))
+        val updateVisuals = elf.address(named(md, progressBar, "UpdateVisuals", 0))
+        val animateCall = callSite(elf, start, animate, "Startup progress animation")
+        val updateCall = callSite(elf, start, updateVisuals, "Immediate startup progress update")
+        // Reuse the immediate completion path. It stops the old progress coroutine, writes full
+        // progress and updates the view. LoaderView still loads the scene and dismisses the cover.
+        val candidates = (maxOf(start, animateCall - 32)..<animateCall step 4).filter { address ->
+            val opcode = elf.read(address)
+            if (opcode and 0xFF000000.toInt() != 0x34000000) return@filter false // CBZ Wn
+            val destination = address + signed((opcode ushr 5) and 0x7FFFF, 19) * 4
+            destination in animateCall + 4..updateCall && updateCall - destination <= 12
+        }
+        val guard = candidates.singleOrNull() ?: error("Startup progress: immediate completion branch not found uniquely")
+        val opcode = elf.read(guard)
+        val destination = guard + signed((opcode ushr 5) and 0x7FFFF, 19) * 4
+        val skipAnimation = Edit("Skip startup progress animation", elf.fileOffset(guard, 4),
+            opcode, branch(guard, destination))
+        val startupPromotion = named(md, "CrossPromotion", "MostraAppCrossPromotion", 1)
+        return Plan(md.version, listOf(skipAnimation) + returnVoid(md, elf, startupPromotion))
+    }
+
+    private fun planDisableReviews(metadata: ByteArray, library: ByteArray): Plan {
+        val md = Metadata(Bytes(metadata))
+        val elf = Elf(Bytes(library), md.maxRid)
+        val playAgain = "JungleFrog.MichaelShared.MainViewBase"
+        val popup = named(md, playAgain, "ShowRateAppPopup", 0)
+        require(popup.returnType == md.typeIndex("System.Collections", "IEnumerator")) {
+            "MainViewBase.ShowRateAppPopup: expected IEnumerator"
+        }
+        // PlayAgainCo yields the returned object. A null result resumes on the next frame.
+        callSite(elf, elf.address(coroutine(md, playAgain, "PlayAgainCo")), elf.address(popup), "Play again rating popup")
+        return Plan(md.version, returnConstant(md, elf,
+            coroutine(md, "Controller", "ShowRatePopupWithBannerHidden"), 0) +
+            entryWords(elf, popup, intArrayOf(MOV_W0_0, RET), "MainViewBase.ShowRateAppPopup") +
+            returnVoid(md, elf, named(md, "JungleFrog.Shared.Utils.ApplicationUtil", "RequestStoreReview", 0)))
+    }
+
+    private fun planDisableTelemetry(metadata: ByteArray, library: ByteArray): Plan {
+        val metadataBytes = Bytes(metadata)
+        val libraryBytes = Bytes(library)
+        val game = Metadata(metadataBytes)
+        val gameElf = Elf(libraryBytes, game.maxRid)
+        val sender = game.method("SharedLogstashTracking.Sender.Send") {
+            it.parent == "JungleFrog.Shared.Trackings.SharedLogstashTracking" && it.type == "Sender" &&
+                it.name == "Send" && it.arguments == 2
+        }
+        val analyticsAssembly = "Unity.Services.Analytics.dll"
+        val analytics = Metadata(metadataBytes, analyticsAssembly)
+        val analyticsElf = Elf(libraryBytes, analytics.maxRid, analyticsAssembly)
+        val dispatcher = "Unity.Services.Analytics.Internal.Dispatcher"
+        val legacyAssembly = "UnityEngine.UnityAnalyticsModule.dll"
+        val legacy = Metadata(metadataBytes, legacyAssembly)
+        val legacyElf = Elf(libraryBytes, legacy.maxRid, legacyAssembly)
+        return Plan(game.version, returnVoid(game, gameElf, sender) +
+            returnVoid(analytics, analyticsElf, named(analytics, dispatcher, "FlushBufferToService", 0)) +
+            returnConstant(legacy, legacyElf, named(legacy, "UnityEngine.Analytics.Analytics", "IsInitialized", 0), 0))
+    }
+
+    private fun planSkipAdInitialization(metadata: ByteArray, library: ByteArray): Plan {
+        val md = Metadata(Bytes(metadata))
+        val elf = Elf(Bytes(library), md.maxRid)
+        // Complete the optional iterator without starting AppLovin or waiting for its callback.
+        // Its caller still handles consent and loads the menu scene on both startup paths.
+        return Plan(md.version, returnConstant(md, elf,
+            coroutine(md, "JungleFrog.Shared.Loader.LoaderView", "InitializeAdsCo"), 0) +
+            returnVoid(md, elf, named(md, "JungleFrog.Shared.Ads.Applovin.ApplovinWrapper", "InitializeSdk", 1)))
+    }
+
     fun plan(metadata: ByteArray, library: ByteArray, mode: Mode = Mode.HOUSE_ADS): Plan {
         val plan = when (mode) {
             Mode.HOUSE_ADS -> planHouseAds(metadata, library)
             Mode.ONLINE_ADS -> planOnlineAds(metadata, library)
             Mode.REPORT_REACHABLE -> planReachable(metadata, library)
             Mode.REWARDED_LOCAL -> planRewarded(metadata, library)
+            Mode.SKIP_STARTUP -> planSkipStartup(metadata, library)
+            Mode.DISABLE_REVIEWS -> planDisableReviews(metadata, library)
+            Mode.DISABLE_TELEMETRY -> planDisableTelemetry(metadata, library)
+            Mode.SKIP_AD_INITIALIZATION -> planSkipAdInitialization(metadata, library)
         }
         require(plan.edits.isNotEmpty() && plan.edits.map { it.offset }.distinct().size == plan.edits.size) {
             "No edits or overlapping edit locations"

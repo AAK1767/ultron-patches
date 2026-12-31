@@ -11,7 +11,7 @@ Alternatively, add `AAK1767/ultron-patches` as a remote patch source. Use Morphe
 | App | Patches | Original source |
 |---|---:|---|
 | Instagram | 3 | [SaveInstants](https://github.com/AAK1767/SaveInstants) v1.4.0 |
-| 2 Player Games | 5 | [morphe-2player-patches](https://github.com/AAK1767/morphe-2player-patches) v1.1.1 |
+| 2 Player Games | 10 | [morphe-2player-patches](https://github.com/AAK1767/morphe-2player-patches) |
 
 ### Instagram
 
@@ -35,11 +35,25 @@ Export a vault backup from Save Instants before changing installations. See [the
 | Report network as online | Off |
 | Skip rewarded ads and grant local rewards | Off |
 
+#### Version 1.2.0 — Convenience update
+
+All five patches are off by default and can be selected individually in Morphe.
+
+| Patch | Behaviour |
+|---|---|
+| Skip to main menu | Skips Unity's startup splash, the final progress animation and startup cross-promotion. The game still loads its scene and runs its startup checks. |
+| Disable review prompts | Suppresses the game's rating popups and Google Play's in-app review prompt. |
+| Disable telemetry | Disables Firebase Analytics, automatic Crashlytics reporting, Unity analytics and the game's Logstash event uploads while keeping network access available. |
+| Skip ad SDK initialization | Skips the game's ad startup and disables automatic ad SDK providers. SDK-backed ads, including rewarded ads, may be unavailable. |
+| Keep screen awake | Keeps the screen on while the game is visible, including during matches. |
+
+Skip to main menu, Disable telemetry and Skip ad SDK initialization require a rebuilt APK because they edit the Android manifest. Keep screen awake patches the Android activity and also works on builds that run Unity on another ABI, provided they use the same activity.
+
 Both ARM64-only and multi-ABI inputs are accepted; other native ABI libraries are preserved but not patched. The game-specific native resolver fails closed if its IL2CPP fingerprints do not match. Version compatibility is experimental and not a guarantee for all versions.
 Force offline prevents direct connections, so real online features will not work even if status is reported as online.
 Rewarded behavior is an optional local callback only; no server responses or billing receipts are fabricated.
 
-The previous game releases were verified against 7.20.4 and 7.22.3; no gameplay/device test is claimed. See [the original documentation](https://github.com/AAK1767/morphe-2player-patches) for limitations.
+Morphe applied the convenience patches to 7.22.3 (3712) with both ARM64 and ARMv7 present. The previous game patches were also verified against 7.20.4. Gameplay and network behavior still need on-device testing. See [the original documentation](https://github.com/AAK1767/morphe-2player-patches) for limitations.
 
 ## Migrating
 
@@ -48,7 +62,7 @@ Existing repositories are left online. Add this new source and disable the overl
 ## Source layout and building
 
 - `patches/src/main/kotlin/app/morphe/patches/instagram/`: Instagram bytecode patches.
-- `patches/src/main/kotlin/app/arham/patches/twoplayer/`: 2 Player Games native and manifest patches.
+- `patches/src/main/kotlin/app/arham/patches/twoplayer/`: 2 Player Games native, manifest and Android bytecode patches.
 - `extensions/instagram/`: Instagram runtime Java extension and tests.
 - `patches/src/patchListGenerator/`: patch catalog generator.
 - `scripts/check-wiring.py`: Instagram patch/extension descriptor checks.

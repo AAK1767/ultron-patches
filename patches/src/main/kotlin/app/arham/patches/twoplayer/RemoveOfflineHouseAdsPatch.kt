@@ -15,7 +15,7 @@ import java.util.logging.Logger
 private const val METADATA = "assets/bin/Data/Managed/Metadata/global-metadata.dat"
 private const val ARM64 = "lib/arm64-v8a/libil2cpp.so"
 private const val INTERNET = "android.permission.INTERNET"
-private val compatibility = Compatibility(
+internal val arm64GameCompatibility = Compatibility(
     packageName = "com.JindoBlu.TwoPlayerGamesChallenge",
     name = "2 Player Games",
     apkFileType = ApkFileType.XAPK,
@@ -23,7 +23,7 @@ private val compatibility = Compatibility(
         description = "ARM64 builds with matching Unity IL2CPP fingerprints only"))
 )
 
-private fun applyNative(mode: NativeHouseAdPatcher.Mode) {
+internal fun applyNative(mode: NativeHouseAdPatcher.Mode) {
     try {
         val entries = listApkEntries()
         require(METADATA in entries && ARM64 in entries) {
@@ -46,7 +46,7 @@ val removeOfflineHouseAdsPatch = patch(
     name = "Remove offline house ads",
     description = "Skips the game's own cross-promotion on startup and between non-rewarded games/levels."
 ) {
-    compatibleWith(compatibility)
+    compatibleWith(arm64GameCompatibility)
     execute { applyNative(NativeHouseAdPatcher.Mode.HOUSE_ADS) }
 }
 
@@ -55,7 +55,7 @@ val blockOnlineAdsPatch = patch(
     name = "Block online ads",
     description = "Stops normal interstitial and banner ad display. Rewarded ads are separate. For network-level blocking also enable Force offline."
 ) {
-    compatibleWith(compatibility)
+    compatibleWith(arm64GameCompatibility)
     execute { applyNative(NativeHouseAdPatcher.Mode.ONLINE_ADS) }
 }
 
@@ -65,7 +65,7 @@ val forceOfflinePatch = patch(
     description = "Removes Android's INTERNET permission, preventing the app from opening Internet sockets. Wi-Fi and network-state permissions remain. Online multiplayer, purchases and online services will not work.",
     default = false
 ) {
-    compatibleWith(compatibility)
+    compatibleWith(arm64GameCompatibility)
     availability { installer, _ ->
         if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE
         else PatchAvailability.ENABLED
@@ -89,7 +89,7 @@ val pretendOnlinePatch = patch(
     description = "Reports reachable Wi-Fi and not-airplane mode to the game's Unity status checks. Does not fake actual server responses. Optional; may make genuinely online features wait or fail.",
     default = false
 ) {
-    compatibleWith(compatibility)
+    compatibleWith(arm64GameCompatibility)
     execute { applyNative(NativeHouseAdPatcher.Mode.REPORT_REACHABLE) }
 }
 
@@ -99,6 +99,6 @@ val skipRewardedAdsPatch = patch(
     description = "Optionally skip rewarded ads and invoke the game's local success callback so the game awards the normal local reward. No ad server event or billing receipt is fabricated.",
     default = false
 ) {
-    compatibleWith(compatibility)
+    compatibleWith(arm64GameCompatibility)
     execute { applyNative(NativeHouseAdPatcher.Mode.REWARDED_LOCAL) }
 }

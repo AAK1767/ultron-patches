@@ -61,6 +61,8 @@ jobs:
               'Save Instants', 'Instants Download Button', 'Instants Camera Gallery Button',
               'Block online ads', 'Force offline', 'Remove offline house ads',
               'Report network as online', 'Skip rewarded ads and grant local rewards',
+              'Skip to main menu', 'Disable review prompts', 'Disable telemetry',
+              'Skip ad SDK initialization', 'Keep screen awake',
           } <= names
           apps = {a['packageName'] for p in catalog['patches'] for a in p['compatiblePackages'] or []}
           assert {'com.instagram.android','com.JindoBlu.TwoPlayerGamesChallenge'} <= apps
